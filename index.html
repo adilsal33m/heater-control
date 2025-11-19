@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Water Heater Controller</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/paho-mqtt@1.1.0/paho-mqtt.js"></script>
+</head>
+<body class="bg-gray-100 min-h-screen">
+    <div class="container mx-auto px-4 py-8">
+        <!-- Header -->
+        <div class="flex justify-between items-center mb-8">
+            <h1 class="text-3xl font-bold text-gray-800">Water Heater Controller</h1>
+            <button id="mqttSetupBtn" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg">
+                MQTT Setup
+            </button>
+        </div>
+
+        <!-- Status Bar -->
+        <div id="statusBar" class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
+            <div class="bg-white rounded-lg shadow p-4 text-center">
+                <div class="text-sm text-gray-500">Temperature</div>
+                <div id="tempStatus" class="text-2xl font-bold text-gray-800">-- °C</div>
+            </div>
+            <div class="bg-white rounded-lg shadow p-4 text-center">
+                <div class="text-sm text-gray-500">Heating</div>
+                <div id="heatingStatus" class="text-2xl font-bold text-yellow-600">OFF</div>
+            </div>
+            <div class="bg-white rounded-lg shadow p-4 text-center">
+                <div class="text-sm text-gray-500">Running</div>
+                <div id="runningStatus" class="text-2xl font-bold text-red-600">STOPPED</div>
+            </div>
+            <div class="bg-white rounded-lg shadow p-4 text-center">
+                <div class="text-sm text-gray-500">Alarm</div>
+                <div id="alarmStatus" class="text-2xl font-bold text-green-600">NORMAL</div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <!-- Left Column: Controls -->
+            <div class="space-y-6">
+                <!-- Basic Controls -->
+                <div class="bg-white rounded-lg shadow p-6">
+                    <h2 class="text-xl font-semibold mb-4">Basic Controls</h2>
+                    <div class="grid grid-cols-2 gap-4">
+                        <button id="startBtn" class="bg-green-500 hover:bg-green-600 text-white py-3 rounded-lg font-semibold">
+                            START
+                        </button>
+                        <button id="stopBtn" class="bg-red-500 hover:bg-red-600 text-white py-3 rounded-lg font-semibold">
+                            STOP
+                        </button>
+                        <button id="dryburnBtn" class="bg-orange-500 hover:bg-orange-600 text-white py-3 rounded-lg">
+                            SIMULATE DRY BURN
+                        </button>
+                        <button id="resetBtn" class="bg-purple-500 hover:bg-purple-600 text-white py-3 rounded-lg">
+                            RESET ALARM
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Temperature Settings -->
+                <div class="bg-white rounded-lg shadow p-6">
+                    <h2 class="text-xl font-semibold mb-4">Temperature Settings</h2>
+                    <div class="space-y-4">
+                        <div class="flex gap-4">
+                            <input type="number" id="highLimitInput" placeholder="High Limit (°C)" 
+                                   class="flex-1 border border-gray-300 rounded-lg px-3 py-2">
+                            <button id="setHighLimitBtn" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg">
+                                Set High Limit
+                            </button>
+                        </div>
+                        <div class="flex gap-4">
+                            <input type="number" id="targetTempInput" placeholder="Target Temp (°C)" 
+                                   class="flex-1 border border-gray-300 rounded-lg px-3 py-2">
+                            <button id="setTargetBtn" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg">
+                                Set Target
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Timer Settings -->
+                <div class="bg-white rounded-lg shadow p-6">
+                    <h2 class="text-xl font-semibold mb-4">Timer Settings</h2>
+                    <div class="space-y-4">
+                        <div class="flex gap-4">
+                            <input type="number" id="timerMinutes" placeholder="Minutes" 
+                                   class="flex-1 border border-gray-300 rounded-lg px-3 py-2">
+                            <input type="number" id="timerTarget" placeholder="Target Temp" 
+                                   class="flex-1 border border-gray-300 rounded-lg px-3 py-2">
+                            <button id="setTimerBtn" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg">
+                                Set Timer
+                            </button>
+                        </div>
+                        <div id="timerStatus" class="text-center text-lg font-semibold text-blue-600 hidden">
+                            Timer: <span id="timerRemaining">0</span>s remaining
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Advanced Settings -->
+                <div class="bg-white rounded-lg shadow p-6">
+                    <h2 class="text-xl font-semibold mb-4">Advanced Settings</h2>
+                    <div class="space-y-4">
+                        <div class="flex gap-4">
+                            <input type="number" step="0.1" id="hysteresisInput" placeholder="Hysteresis Band" 
+                                   class="flex-1 border border-gray-300 rounded-lg px-3 py-2">
+                            <button id="setHysteresisBtn" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg">
+                                Set Hysteresis
+                            </button>
+                        </div>
+                        <div class="flex gap-4">
+                            <input type="number" step="0.1" id="heatGainInput" placeholder="Heat Gain Rate" 
+                                   class="flex-1 border border-gray-300 rounded-lg px-3 py-2">
+                            <input type="number" step="0.1" id="heatLossInput" placeholder="Heat Loss Rate" 
+                                   class="flex-1 border border-gray-300 rounded-lg px-3 py-2">
+                            <button id="setRatesBtn" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg">
+                                Set Rates
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Chart and Logs -->
+            <div class="space-y-6">
+                <!-- Temperature Chart -->
+                <div class="bg-white rounded-lg shadow p-6">
+                    <h2 class="text-xl font-semibold mb-4">Temperature Monitor</h2>
+                    <div class="relative">
+                        <canvas id="tempChart" height="250"></canvas>
+                        <div id="targetLine" class="absolute left-0 right-0 border-t-2 border-red-500 border-dashed hidden">
+                            <span class="absolute right-0 -top-6 bg-red-500 text-white px-2 py-1 rounded text-sm" id="targetLabel">Target: --°C</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Command Logs -->
+                <div class="bg-white rounded-lg shadow p-6">
+                    <h2 class="text-xl font-semibold mb-4">Command Logs</h2>
+                    <div id="logContainer" class="h-64 overflow-y-auto border border-gray-200 rounded-lg p-4 bg-gray-50">
+                        <div class="text-gray-500 text-center">No logs yet...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MQTT Setup Modal -->
+    <div id="mqttModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden">
+        <div class="bg-white rounded-lg shadow-xl p-6 w-full max-w-md">
+            <h2 class="text-2xl font-bold mb-4">MQTT Configuration</h2>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">MQTT Server</label>
+                    <input type="text" id="mqttServer" class="mt-1 block w-full border border-gray-300 rounded-lg px-3 py-2">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">MQTT Port</label>
+                    <input type="number" id="mqttPort" value="1883" class="mt-1 block w-full border border-gray-300 rounded-lg px-3 py-2">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Username</label>
+                    <input type="text" id="mqttUsername" class="mt-1 block w-full border border-gray-300 rounded-lg px-3 py-2">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Password</label>
+                    <input type="password" id="mqttPassword" class="mt-1 block w-full border border-gray-300 rounded-lg px-3 py-2">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Topic Prefix</label>
+                    <input type="text" id="mqttTopic" value="waterheater" class="mt-1 block w-full border border-gray-300 rounded-lg px-3 py-2">
+                </div>
+            </div>
+            <div class="mt-6 flex gap-4">
+                <button id="saveMqttBtn" class="flex-1 bg-green-500 hover:bg-green-600 text-white py-2 rounded-lg">
+                    Save & Connect
+                </button>
+                <button id="closeModalBtn" class="flex-1 bg-gray-500 hover:bg-gray-600 text-white py-2 rounded-lg">
+                    Cancel
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // MQTT Configuration
+        let mqttClient = null;
+        let mqttConfig = {
+            server: localStorage.getItem('mqttServer') || '',
+            port: parseInt(localStorage.getItem('mqttPort')) || 1883,
+            username: localStorage.getItem('mqttUsername') || '',
+            password: localStorage.getItem('mqttPassword') || '',
+            topicPrefix: localStorage.getItem('mqttTopic') || 'waterheater'
+        };
+
+        // Chart Configuration
+        let tempChart = null;
+        let temperatureData = [];
+        let targetTemperature = null;
+        const maxDataPoints = 50;
+
+        // Initialize Chart
+        function initializeChart() {
+            const ctx = document.getElementById('tempChart').getContext('2d');
+            tempChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Temperature (°C)',
+                        data: temperatureData,
+                        borderColor: 'rgb(59, 130, 246)',
+                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: false,
+                            min: 0,
+                            max: 100
+                        }
+                    },
+                    animation: {
+                        duration: 0
+                    }
+                }
+            });
+        }
+
+        // Update Chart
+        function updateChart(temp, target) {
+            const now = new Date();
+            const timeLabel = now.getHours() + ':' + now.getMinutes() + ':' + now.getSeconds();
+            
+            temperatureData.push(temp);
+            tempChart.data.labels.push(timeLabel);
+            
+            if (temperatureData.length > maxDataPoints) {
+                temperatureData.shift();
+                tempChart.data.labels.shift();
+            }
+            
+            tempChart.update('none');
+            
+            // Update target line
+            if (target && target > 0) {
+                targetTemperature = target;
+                document.getElementById('targetLine').classList.remove('hidden');
+                document.getElementById('targetLabel').textContent = `Target: ${target}°C`;
+            } else {
+                document.getElementById('targetLine').classList.add('hidden');
+                targetTemperature = null;
+            }
+        }
+
+        // Add Log Entry
+        function addLog(message, type = 'info') {
+            const logContainer = document.getElementById('logContainer');
+            const logEntry = document.createElement('div');
+            const timestamp = new Date().toLocaleTimeString();
+            
+            const typeColors = {
+                info: 'text-blue-600',
+                success: 'text-green-600',
+                error: 'text-red-600',
+                command: 'text-purple-600'
+            };
+            
+            logEntry.className = `text-sm ${typeColors[type]}`;
+            logEntry.textContent = `[${timestamp}] ${message}`;
+            
+            // Remove placeholder if exists
+            if (logContainer.firstChild?.textContent?.includes('No logs yet')) {
+                logContainer.innerHTML = '';
+            }
+            
+            logContainer.appendChild(logEntry);
+            logContainer.scrollTop = logContainer.scrollHeight;
+        }
+
+        // MQTT Connection
+        function connectMQTT() {
+            if (mqttClient && mqttClient.isConnected()) {
+                mqttClient.disconnect();
+            }
+
+            const clientId = 'waterheater_web_' + Math.random().toString(16).substr(2, 8);
+            
+            mqttClient = new Paho.Client(
+                mqttConfig.server,
+                mqttConfig.port,
+                clientId
+            );
+
+            mqttClient.onConnectionLost = (response) => {
+                addLog('MQTT connection lost: ' + response.errorMessage, 'error');
+                updateStatus('disconnected');
+            };
+
+            mqttClient.onMessageArrived = (message) => {
+                if (message.destinationName === mqttConfig.topicPrefix + '/status') {
+                    try {
+                        const status = JSON.parse(message.payloadString);
+                        updateUI(status);
+                    } catch (e) {
+                        console.error('Error parsing status:', e);
+                    }
+                }
+            };
+
+            const connectOptions = {
+                onSuccess: () => {
+                    addLog('Connected to MQTT broker', 'success');
+                    updateStatus('connected');
+                    mqttClient.subscribe(mqttConfig.topicPrefix + '/status');
+                    // Request initial status
+                    sendCommand('status');
+                },
+                onFailure: (error) => {
+                    addLog('Failed to connect to MQTT: ' + error.errorMessage, 'error');
+                    updateStatus('error');
+                },
+                userName: mqttConfig.username,
+                password: mqttConfig.password,
+                useSSL: mqttConfig.port === 8883 || mqttConfig.port === 8884
+            };
+
+            mqttClient.connect(connectOptions);
+        }
+
+        // Send Command
+        function sendCommand(command) {
+            if (!mqttClient || !mqttClient.isConnected()) {
+                addLog('Not connected to MQTT', 'error');
+                return;
+            }
+
+            const message = new Paho.Message(command);
+            message.destinationName = mqttConfig.topicPrefix + '/command';
+            mqttClient.send(message);
+            
+            addLog(`Sent: ${command}`, 'command');
+        }
+
+        // Update UI with Status
+        function updateUI(status) {
+            // Update status bars
+            document.getElementById('tempStatus').textContent = status.current_temp.toFixed(1) + ' °C';
+            document.getElementById('heatingStatus').textContent = status.heating ? 'ON' : 'OFF';
+            document.getElementById('heatingStatus').className = `text-2xl font-bold ${status.heating ? 'text-red-600' : 'text-yellow-600'}`;
+            document.getElementById('runningStatus').textContent = status.running ? 'RUNNING' : 'STOPPED';
+            document.getElementById('runningStatus').className = `text-2xl font-bold ${status.running ? 'text-green-600' : 'text-red-600'}`;
+            document.getElementById('alarmStatus').textContent = status.dry_burn_alarm ? 'ALARM' : 'NORMAL';
+            document.getElementById('alarmStatus').className = `text-2xl font-bold ${status.dry_burn_alarm ? 'text-red-600' : 'text-green-600'}`;
+
+            // Update chart
+            updateChart(status.current_temp, status.target_temp);
+
+            // Update timer
+            if (status.timer_active && status.timer_remaining > 0) {
+                document.getElementById('timerStatus').classList.remove('hidden');
+                document.getElementById('timerRemaining').textContent = status.timer_remaining;
+            } else {
+                document.getElementById('timerStatus').classList.add('hidden');
+            }
+        }
+
+        // Update Connection Status
+        function updateStatus(status) {
+            const statusBar = document.getElementById('statusBar');
+            const statusColors = {
+                connected: 'border-green-500',
+                disconnected: 'border-red-500',
+                error: 'border-yellow-500'
+            };
+            statusBar.className = `grid grid-cols-1 md:grid-cols-4 gap-4 mb-8 border-2 rounded-lg ${statusColors[status] || 'border-gray-300'}`;
+        }
+
+        // Event Listeners
+        document.getElementById('mqttSetupBtn').addEventListener('click', () => {
+            document.getElementById('mqttModal').classList.remove('hidden');
+            // Load saved values
+            document.getElementById('mqttServer').value = mqttConfig.server;
+            document.getElementById('mqttPort').value = mqttConfig.port;
+            document.getElementById('mqttUsername').value = mqttConfig.username;
+            document.getElementById('mqttPassword').value = mqttConfig.password;
+            document.getElementById('mqttTopic').value = mqttConfig.topicPrefix;
+        });
+
+        document.getElementById('closeModalBtn').addEventListener('click', () => {
+            document.getElementById('mqttModal').classList.add('hidden');
+        });
+
+        document.getElementById('saveMqttBtn').addEventListener('click', () => {
+            // Save configuration
+            mqttConfig.server = document.getElementById('mqttServer').value;
+            mqttConfig.port = parseInt(document.getElementById('mqttPort').value);
+            mqttConfig.username = document.getElementById('mqttUsername').value;
+            mqttConfig.password = document.getElementById('mqttPassword').value;
+            mqttConfig.topicPrefix = document.getElementById('mqttTopic').value;
+
+            // Save to localStorage
+            localStorage.setItem('mqttServer', mqttConfig.server);
+            localStorage.setItem('mqttPort', mqttConfig.port.toString());
+            localStorage.setItem('mqttUsername', mqttConfig.username);
+            localStorage.setItem('mqttPassword', mqttConfig.password);
+            localStorage.setItem('mqttTopic', mqttConfig.topicPrefix);
+
+            document.getElementById('mqttModal').classList.add('hidden');
+            connectMQTT();
+        });
+
+        // Control Buttons
+        document.getElementById('startBtn').addEventListener('click', () => sendCommand('start'));
+        document.getElementById('stopBtn').addEventListener('click', () => sendCommand('stop'));
+        document.getElementById('dryburnBtn').addEventListener('click', () => sendCommand('dryburn'));
+        document.getElementById('resetBtn').addEventListener('click', () => sendCommand('reset'));
+
+        // Settings Buttons
+        document.getElementById('setHighLimitBtn').addEventListener('click', () => {
+            const temp = document.getElementById('highLimitInput').value;
+            if (temp) sendCommand(`limit ${temp}`);
+        });
+
+        document.getElementById('setTargetBtn').addEventListener('click', () => {
+            const temp = document.getElementById('targetTempInput').value;
+            if (temp) sendCommand(`target ${temp}`);
+        });
+
+        document.getElementById('setTimerBtn').addEventListener('click', () => {
+            const minutes = document.getElementById('timerMinutes').value;
+            const target = document.getElementById('timerTarget').value;
+            if (minutes) {
+                const command = target ? `timer ${minutes} ${target}` : `timer ${minutes}`;
+                sendCommand(command);
+            }
+        });
+
+        document.getElementById('setHysteresisBtn').addEventListener('click', () => {
+            const band = document.getElementById('hysteresisInput').value;
+            if (band) sendCommand(`hysteresis ${band}`);
+        });
+
+        document.getElementById('setRatesBtn').addEventListener('click', () => {
+            const gain = document.getElementById('heatGainInput').value;
+            const loss = document.getElementById('heatLossInput').value;
+            if (gain && loss) sendCommand(`rate ${gain} ${loss}`);
+        });
+
+        // Initialize
+        initializeChart();
+        if (mqttConfig.server) {
+            connectMQTT();
+        } else {
+            document.getElementById('mqttModal').classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
