@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -8,6 +9,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://unpkg.com/paho-mqtt@1.1.0/paho-mqtt.js"></script>
 </head>
+
 <body class="bg-gray-100 min-h-screen">
     <div class="container mx-auto px-4 py-8">
         <!-- Header -->
@@ -45,10 +47,12 @@
                 <div class="bg-white rounded-lg shadow p-6">
                     <h2 class="text-xl font-semibold mb-4">Basic Controls</h2>
                     <div class="grid grid-cols-2 gap-4">
-                        <button id="startBtn" class="bg-green-500 hover:bg-green-600 text-white py-3 rounded-lg font-semibold">
+                        <button id="startBtn"
+                            class="bg-green-500 hover:bg-green-600 text-white py-3 rounded-lg font-semibold">
                             START
                         </button>
-                        <button id="stopBtn" class="bg-red-500 hover:bg-red-600 text-white py-3 rounded-lg font-semibold">
+                        <button id="stopBtn"
+                            class="bg-red-500 hover:bg-red-600 text-white py-3 rounded-lg font-semibold">
                             STOP
                         </button>
                         <button id="dryburnBtn" class="bg-orange-500 hover:bg-orange-600 text-white py-3 rounded-lg">
@@ -65,16 +69,18 @@
                     <h2 class="text-xl font-semibold mb-4">Temperature Settings</h2>
                     <div class="space-y-4">
                         <div class="flex gap-4">
-                            <input type="number" id="highLimitInput" placeholder="High Limit (°C)" 
-                                   class="flex-1 border border-gray-300 rounded-lg px-3 py-2">
-                            <button id="setHighLimitBtn" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg">
+                            <input type="number" id="highLimitInput" placeholder="High Limit (°C)"
+                                class="flex-1 border border-gray-300 rounded-lg px-3 py-2">
+                            <button id="setHighLimitBtn"
+                                class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg">
                                 Set High Limit
                             </button>
                         </div>
                         <div class="flex gap-4">
-                            <input type="number" id="targetTempInput" placeholder="Target Temp (°C)" 
-                                   class="flex-1 border border-gray-300 rounded-lg px-3 py-2">
-                            <button id="setTargetBtn" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg">
+                            <input type="number" id="targetTempInput" placeholder="Target Temp (°C)"
+                                class="flex-1 border border-gray-300 rounded-lg px-3 py-2">
+                            <button id="setTargetBtn"
+                                class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg">
                                 Set Target
                             </button>
                         </div>
@@ -86,11 +92,10 @@
                     <h2 class="text-xl font-semibold mb-4">Timer Settings</h2>
                     <div class="space-y-4">
                         <div class="flex gap-4">
-                            <input type="number" id="timerMinutes" placeholder="Minutes" 
-                                   class="flex-1 border border-gray-300 rounded-lg px-3 py-2">
-                            <input type="number" id="timerTarget" placeholder="Target Temp" 
-                                   class="flex-1 border border-gray-300 rounded-lg px-3 py-2">
-                            <button id="setTimerBtn" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg">
+                            <input type="number" id="timerMinutes" placeholder="Minutes"
+                                class="flex-1 border border-gray-300 rounded-lg px-3 py-2">
+                            <button id="setTimerBtn"
+                                class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg">
                                 Set Timer
                             </button>
                         </div>
@@ -105,18 +110,20 @@
                     <h2 class="text-xl font-semibold mb-4">Advanced Settings</h2>
                     <div class="space-y-4">
                         <div class="flex gap-4">
-                            <input type="number" step="0.1" id="hysteresisInput" placeholder="Hysteresis Band" 
-                                   class="flex-1 border border-gray-300 rounded-lg px-3 py-2">
-                            <button id="setHysteresisBtn" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg">
+                            <input type="number" step="0.1" id="hysteresisInput" placeholder="Hysteresis Band"
+                                class="flex-1 border border-gray-300 rounded-lg px-3 py-2">
+                            <button id="setHysteresisBtn"
+                                class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg">
                                 Set Hysteresis
                             </button>
                         </div>
                         <div class="flex gap-4">
-                            <input type="number" step="0.1" id="heatGainInput" placeholder="Heat Gain Rate" 
-                                   class="flex-1 border border-gray-300 rounded-lg px-3 py-2">
-                            <input type="number" step="0.1" id="heatLossInput" placeholder="Heat Loss Rate" 
-                                   class="flex-1 border border-gray-300 rounded-lg px-3 py-2">
-                            <button id="setRatesBtn" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg">
+                            <input type="number" step="0.1" id="heatGainInput" placeholder="Heat Gain Rate"
+                                class="flex-1 border border-gray-300 rounded-lg px-3 py-2">
+                            <input type="number" step="0.1" id="heatLossInput" placeholder="Heat Loss Rate"
+                                class="flex-1 border border-gray-300 rounded-lg px-3 py-2">
+                            <button id="setRatesBtn"
+                                class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg">
                                 Set Rates
                             </button>
                         </div>
@@ -131,8 +138,9 @@
                     <h2 class="text-xl font-semibold mb-4">Temperature Monitor</h2>
                     <div class="relative">
                         <canvas id="tempChart" height="250"></canvas>
-                        <div id="targetLine" class="absolute left-0 right-0 border-t-2 border-red-500 border-dashed hidden">
-                            <span class="absolute right-0 -top-6 bg-red-500 text-white px-2 py-1 rounded text-sm" id="targetLabel">Target: --°C</span>
+                        <div class="absolute top-2 right-2">
+                            <span id="targetLabel"
+                                class="bg-red-500 text-white px-2 py-1 rounded text-sm hidden">Target: --°C</span>
                         </div>
                     </div>
                 </div>
@@ -140,7 +148,8 @@
                 <!-- Command Logs -->
                 <div class="bg-white rounded-lg shadow p-6">
                     <h2 class="text-xl font-semibold mb-4">Command Logs</h2>
-                    <div id="logContainer" class="h-64 overflow-y-auto border border-gray-200 rounded-lg p-4 bg-gray-50">
+                    <div id="logContainer"
+                        class="h-64 overflow-y-auto border border-gray-200 rounded-lg p-4 bg-gray-50">
                         <div class="text-gray-500 text-center">No logs yet...</div>
                     </div>
                 </div>
@@ -155,23 +164,28 @@
             <div class="space-y-4">
                 <div>
                     <label class="block text-sm font-medium text-gray-700">MQTT Server</label>
-                    <input type="text" id="mqttServer" class="mt-1 block w-full border border-gray-300 rounded-lg px-3 py-2">
+                    <input type="text" id="mqttServer"
+                        class="mt-1 block w-full border border-gray-300 rounded-lg px-3 py-2">
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-700">MQTT Port</label>
-                    <input type="number" id="mqttPort" value="1883" class="mt-1 block w-full border border-gray-300 rounded-lg px-3 py-2">
+                    <input type="number" id="mqttPort" value="1883"
+                        class="mt-1 block w-full border border-gray-300 rounded-lg px-3 py-2">
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-700">Username</label>
-                    <input type="text" id="mqttUsername" class="mt-1 block w-full border border-gray-300 rounded-lg px-3 py-2">
+                    <input type="text" id="mqttUsername"
+                        class="mt-1 block w-full border border-gray-300 rounded-lg px-3 py-2">
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-700">Password</label>
-                    <input type="password" id="mqttPassword" class="mt-1 block w-full border border-gray-300 rounded-lg px-3 py-2">
+                    <input type="password" id="mqttPassword"
+                        class="mt-1 block w-full border border-gray-300 rounded-lg px-3 py-2">
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-700">Topic Prefix</label>
-                    <input type="text" id="mqttTopic" value="waterheater" class="mt-1 block w-full border border-gray-300 rounded-lg px-3 py-2">
+                    <input type="text" id="mqttTopic" value="waterheater"
+                        class="mt-1 block w-full border border-gray-300 rounded-lg px-3 py-2">
                 </div>
             </div>
             <div class="mt-6 flex gap-4">
@@ -239,26 +253,50 @@
         function updateChart(temp, target) {
             const now = new Date();
             const timeLabel = now.getHours() + ':' + now.getMinutes() + ':' + now.getSeconds();
-            
+
             temperatureData.push(temp);
             tempChart.data.labels.push(timeLabel);
-            
+
             if (temperatureData.length > maxDataPoints) {
                 temperatureData.shift();
                 tempChart.data.labels.shift();
             }
-            
-            tempChart.update('none');
-            
-            // Update target line
+
+            // Update target line dataset if it exists, or create it
             if (target && target > 0) {
-                targetTemperature = target;
-                document.getElementById('targetLine').classList.remove('hidden');
+                // Create or update target line dataset
+                let targetDataset = tempChart.data.datasets.find(ds => ds.label === 'Target Temperature');
+
+                if (!targetDataset) {
+                    // Create target line dataset
+                    targetDataset = {
+                        label: 'Target Temperature',
+                        data: new Array(temperatureData.length).fill(target),
+                        borderColor: 'rgb(239, 68, 68)',
+                        backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                        borderWidth: 2,
+                        borderDash: [5, 5],
+                        fill: false,
+                        pointRadius: 0
+                    };
+                    tempChart.data.datasets.push(targetDataset);
+                } else {
+                    // Update existing target line
+                    targetDataset.data = new Array(temperatureData.length).fill(target);
+                }
+
                 document.getElementById('targetLabel').textContent = `Target: ${target}°C`;
+                document.getElementById('targetLabel').classList.remove('hidden');
             } else {
-                document.getElementById('targetLine').classList.add('hidden');
-                targetTemperature = null;
+                // Remove target line if no target
+                const targetIndex = tempChart.data.datasets.findIndex(ds => ds.label === 'Target Temperature');
+                if (targetIndex !== -1) {
+                    tempChart.data.datasets.splice(targetIndex, 1);
+                }
+                document.getElementById('targetLabel').classList.add('hidden');
             }
+
+            tempChart.update('none');
         }
 
         // Add Log Entry
@@ -293,7 +331,7 @@
             }
 
             const clientId = 'waterheater_web_' + Math.random().toString(16).substr(2, 8);
-            
+
             mqttClient = new Paho.Client(
                 mqttConfig.server,
                 mqttConfig.port,
@@ -346,7 +384,7 @@
             const message = new Paho.Message(command);
             message.destinationName = mqttConfig.topicPrefix + '/command';
             mqttClient.send(message);
-            
+
             addLog(`Sent: ${command}`, 'command');
         }
 
@@ -437,7 +475,7 @@
 
         document.getElementById('setTimerBtn').addEventListener('click', () => {
             const minutes = document.getElementById('timerMinutes').value;
-            const target = document.getElementById('timerTarget').value;
+            const target = document.getElementById('targetTempInput').value;
             if (minutes) {
                 const command = target ? `timer ${minutes} ${target}` : `timer ${minutes}`;
                 sendCommand(command);
@@ -464,4 +502,5 @@
         }
     </script>
 </body>
+
 </html>
