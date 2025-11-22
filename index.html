@@ -6,124 +6,148 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Water Heater Controller</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://unpkg.com/paho-mqtt@1.1.0/paho-mqtt.js"></script>
+    <style>
+        /* Custom styles for ChatGPT theme: Emerald (primary) and Gray (background/secondary) */
+        :root {
+            --color-emerald-500: #10b981;
+            --color-emerald-600: #059669;
+            --color-gray-800: #1f2937;
+            --color-gray-700: #374151;
+            --color-gray-100: #f3f4f6;
+            --color-gray-50: #f9fafb;
+        }
+
+        body {
+            font-family: 'Roboto', sans-serif;
+        }
+
+        /* Override default button colors with emerald */
+        .btn-emerald {
+            background-color: var(--color-emerald-500);
+            color: white;
+            transition: background-color 0.15s ease-in-out;
+        }
+
+        .btn-emerald:hover {
+            background-color: var(--color-emerald-600);
+        }
+
+        .text-emerald {
+            color: var(--color-emerald-500);
+        }
+
+        .bg-emerald-light {
+            background-color: #d1fae5; /* Lighter emerald for backgrounds */
+        }
+    </style>
 </head>
 
-<body class="bg-gray-100 min-h-screen">
-    <div class="container mx-auto px-4 py-8">
-        <!-- Header -->
-        <div class="flex justify-between items-center mb-8">
+<body class="bg-gray-50 min-h-screen text-gray-800">
+    <div class="container mx-auto px-4 py-8 max-w-7xl">
+        <div class="flex justify-between items-center mb-8 p-4 bg-gray-100 rounded-xl shadow-md">
             <h1 class="text-3xl font-bold text-gray-800">Water Heater Controller</h1>
-            <button id="mqttSetupBtn" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg">
+            <button id="mqttSetupBtn" class="btn-emerald px-4 py-2 rounded-lg font-semibold shadow-lg">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 inline-block mr-2" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M11.49 3.17c-.38-.214-.781-.38-1.2-.524A1.996 1.996 0 0010 3c-1.018 0-2.148.243-3.15.706-.419.144-.82.31-1.2.524A1.996 1.996 0 003 5v8a2 2 0 002 2h3.586l-2.75 2.75c-.32.32-.47.74-.47 1.17v.08c0 .87.7 1.57 1.57 1.57h7.24c.87 0 1.57-.7 1.57-1.57v-.08c0-.43-.15-.85-.47-1.17l-2.75-2.75H15a2 2 0 002-2V5c0-1.11-.89-2-2-2h-3.51z" clip-rule="evenodd" />
+                </svg>
                 MQTT Setup
             </button>
         </div>
 
-        <!-- Status Bar -->
         <div id="statusBar" class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
-            <div class="bg-white rounded-lg shadow p-4 text-center">
-                <div class="text-sm text-gray-500">Temperature</div>
-                <div id="tempStatus" class="text-2xl font-bold text-gray-800">-- °C</div>
+            <div class="bg-white rounded-xl shadow-lg p-6 text-center">
+                <div class="text-sm text-gray-500 font-medium">Temperature</div>
+                <div id="tempStatus" class="text-3xl font-extrabold text-gray-800 mt-1">-- °C</div>
             </div>
-            <div class="bg-white rounded-lg shadow p-4 text-center">
-                <div class="text-sm text-gray-500">Heating</div>
-                <div id="heatingStatus" class="text-2xl font-bold text-yellow-600">OFF</div>
+            <div class="bg-white rounded-xl shadow-lg p-6 text-center">
+                <div class="text-sm text-gray-500 font-medium">Heating</div>
+                <div id="heatingStatus" class="text-3xl font-extrabold text-gray-500 mt-1">OFF</div>
             </div>
-            <div class="bg-white rounded-lg shadow p-4 text-center">
-                <div class="text-sm text-gray-500">Running</div>
-                <div id="runningStatus" class="text-2xl font-bold text-red-600">STOPPED</div>
+            <div class="bg-white rounded-xl shadow-lg p-6 text-center">
+                <div class="text-sm text-gray-500 font-medium">Running</div>
+                <div id="runningStatus" class="text-3xl font-extrabold text-gray-500 mt-1">STOPPED</div>
             </div>
-            <div class="bg-white rounded-lg shadow p-4 text-center">
-                <div class="text-sm text-gray-500">Alarm</div>
-                <div id="alarmStatus" class="text-2xl font-bold text-green-600">NORMAL</div>
+            <div class="bg-white rounded-xl shadow-lg p-6 text-center">
+                <div class="text-sm text-gray-500 font-medium">Alarm</div>
+                <div id="alarmStatus" class="text-3xl font-extrabold text-gray-500 mt-1">NORMAL</div>
             </div>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            <!-- Left Column: Controls -->
             <div class="space-y-6">
-                <!-- Basic Controls -->
-                <div class="bg-white rounded-lg shadow p-6">
-                    <h2 class="text-xl font-semibold mb-4">Basic Controls</h2>
+                <div class="bg-white rounded-xl shadow-lg p-6">
+                    <h2 class="text-xl font-semibold mb-4 text-gray-700">Basic Controls</h2>
                     <div class="grid grid-cols-2 gap-4">
-                        <button id="startBtn"
-                            class="bg-green-500 hover:bg-green-600 text-white py-3 rounded-lg font-semibold">
+                        <button id="startBtn" class="btn-emerald py-3 rounded-lg font-semibold shadow-md">
                             START
                         </button>
-                        <button id="stopBtn"
-                            class="bg-red-500 hover:bg-red-600 text-white py-3 rounded-lg font-semibold">
+                        <button id="stopBtn" class="bg-gray-600 hover:bg-gray-700 text-white py-3 rounded-lg font-semibold shadow-md">
                             STOP
                         </button>
-                        <button id="dryburnBtn" class="bg-orange-500 hover:bg-orange-600 text-white py-3 rounded-lg">
+                        <button id="dryburnBtn" class="bg-gray-500 hover:bg-gray-600 text-white py-3 rounded-lg shadow-md">
                             SIMULATE DRY BURN
                         </button>
-                        <button id="resetBtn" class="bg-purple-500 hover:bg-purple-600 text-white py-3 rounded-lg">
+                        <button id="resetBtn" class="btn-emerald py-3 rounded-lg shadow-md">
                             RESET ALARM
                         </button>
                     </div>
                 </div>
 
-                <!-- Temperature Settings -->
-                <div class="bg-white rounded-lg shadow p-6">
-                    <h2 class="text-xl font-semibold mb-4">Temperature Settings</h2>
+                <div class="bg-white rounded-xl shadow-lg p-6">
+                    <h2 class="text-xl font-semibold mb-4 text-gray-700">Temperature Settings</h2>
                     <div class="space-y-4">
                         <div class="flex gap-4">
                             <input type="number" id="highLimitInput" placeholder="High Limit (°C)"
-                                class="flex-1 border border-gray-300 rounded-lg px-3 py-2">
-                            <button id="setHighLimitBtn"
-                                class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg">
+                                class="flex-1 border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500">
+                            <button id="setHighLimitBtn" class="btn-emerald px-4 py-2 rounded-lg shadow-sm">
                                 Set High Limit
                             </button>
                         </div>
                         <div class="flex gap-4">
                             <input type="number" id="targetTempInput" placeholder="Target Temp (°C)"
-                                class="flex-1 border border-gray-300 rounded-lg px-3 py-2">
-                            <button id="setTargetBtn"
-                                class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg">
+                                class="flex-1 border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500">
+                            <button id="setTargetBtn" class="btn-emerald px-4 py-2 rounded-lg shadow-sm">
                                 Set Target
                             </button>
                         </div>
                     </div>
                 </div>
 
-                <!-- Timer Settings -->
-                <div class="bg-white rounded-lg shadow p-6">
-                    <h2 class="text-xl font-semibold mb-4">Timer Settings</h2>
+                <div class="bg-white rounded-xl shadow-lg p-6">
+                    <h2 class="text-xl font-semibold mb-4 text-gray-700">Timer Settings</h2>
                     <div class="space-y-4">
                         <div class="flex gap-4">
                             <input type="number" id="timerMinutes" placeholder="Minutes"
-                                class="flex-1 border border-gray-300 rounded-lg px-3 py-2">
-                            <button id="setTimerBtn"
-                                class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg">
+                                class="flex-1 border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500">
+                            <button id="setTimerBtn" class="btn-emerald px-4 py-2 rounded-lg shadow-sm">
                                 Set Timer
                             </button>
                         </div>
-                        <div id="timerStatus" class="text-center text-lg font-semibold text-blue-600 hidden">
+                        <div id="timerStatus" class="text-center text-lg font-semibold text-emerald hidden">
                             Timer: <span id="timerRemaining">0</span>s remaining
                         </div>
                     </div>
                 </div>
 
-                <!-- Advanced Settings -->
-                <div class="bg-white rounded-lg shadow p-6">
-                    <h2 class="text-xl font-semibold mb-4">Advanced Settings</h2>
+                <div class="bg-white rounded-xl shadow-lg p-6">
+                    <h2 class="text-xl font-semibold mb-4 text-gray-700">Advanced Settings</h2>
                     <div class="space-y-4">
                         <div class="flex gap-4">
                             <input type="number" step="0.1" id="hysteresisInput" placeholder="Hysteresis Band"
-                                class="flex-1 border border-gray-300 rounded-lg px-3 py-2">
-                            <button id="setHysteresisBtn"
-                                class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg">
+                                class="flex-1 border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500">
+                            <button id="setHysteresisBtn" class="btn-emerald px-4 py-2 rounded-lg shadow-sm">
                                 Set Hysteresis
                             </button>
                         </div>
                         <div class="flex gap-4">
                             <input type="number" step="0.1" id="heatGainInput" placeholder="Heat Gain Rate"
-                                class="flex-1 border border-gray-300 rounded-lg px-3 py-2">
+                                class="flex-1 border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500">
                             <input type="number" step="0.1" id="heatLossInput" placeholder="Heat Loss Rate"
-                                class="flex-1 border border-gray-300 rounded-lg px-3 py-2">
-                            <button id="setRatesBtn"
-                                class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg">
+                                class="flex-1 border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500">
+                            <button id="setRatesBtn" class="btn-emerald px-4 py-2 rounded-lg shadow-sm">
                                 Set Rates
                             </button>
                         </div>
@@ -131,25 +155,22 @@
                 </div>
             </div>
 
-            <!-- Right Column: Chart and Logs -->
             <div class="space-y-6">
-                <!-- Temperature Chart -->
-                <div class="bg-white rounded-lg shadow p-6">
-                    <h2 class="text-xl font-semibold mb-4">Temperature Monitor</h2>
+                <div class="bg-white rounded-xl shadow-lg p-6">
+                    <h2 class="text-xl font-semibold mb-4 text-gray-700">Temperature Monitor</h2>
                     <div class="relative">
                         <canvas id="tempChart" height="250"></canvas>
                         <div class="absolute top-2 right-2">
                             <span id="targetLabel"
-                                class="bg-red-500 text-white px-2 py-1 rounded text-sm hidden">Target: --°C</span>
+                                class="bg-emerald-light text-emerald px-2 py-1 rounded text-sm font-medium hidden">Target: --°C</span>
                         </div>
                     </div>
                 </div>
 
-                <!-- Command Logs -->
-                <div class="bg-white rounded-lg shadow p-6">
-                    <h2 class="text-xl font-semibold mb-4">Command Logs</h2>
+                <div class="bg-white rounded-xl shadow-lg p-6">
+                    <h2 class="text-xl font-semibold mb-4 text-gray-700">Command Logs</h2>
                     <div id="logContainer"
-                        class="h-64 overflow-y-auto border border-gray-200 rounded-lg p-4 bg-gray-50">
+                        class="h-64 overflow-y-auto border border-gray-200 rounded-lg p-4 bg-gray-50 text-sm">
                         <div class="text-gray-500 text-center">No logs yet...</div>
                     </div>
                 </div>
@@ -157,42 +178,41 @@
         </div>
     </div>
 
-    <!-- MQTT Setup Modal -->
-    <div id="mqttModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden">
-        <div class="bg-white rounded-lg shadow-xl p-6 w-full max-w-md">
-            <h2 class="text-2xl font-bold mb-4">MQTT Configuration</h2>
+    <div id="mqttModal" class="fixed inset-0 bg-gray-800 bg-opacity-75 flex items-center justify-center hidden z-50">
+        <div class="bg-white rounded-xl shadow-2xl p-6 w-full max-w-md">
+            <h2 class="text-2xl font-bold mb-4 text-gray-700">MQTT Configuration</h2>
             <div class="space-y-4">
                 <div>
                     <label class="block text-sm font-medium text-gray-700">MQTT Server</label>
                     <input type="text" id="mqttServer"
-                        class="mt-1 block w-full border border-gray-300 rounded-lg px-3 py-2">
+                        class="mt-1 block w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-emerald-500 focus:border-emerald-500">
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-700">MQTT Port</label>
                     <input type="number" id="mqttPort" value="1883"
-                        class="mt-1 block w-full border border-gray-300 rounded-lg px-3 py-2">
+                        class="mt-1 block w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-emerald-500 focus:border-emerald-500">
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-700">Username</label>
                     <input type="text" id="mqttUsername"
-                        class="mt-1 block w-full border border-gray-300 rounded-lg px-3 py-2">
+                        class="mt-1 block w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-emerald-500 focus:border-emerald-500">
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-700">Password</label>
                     <input type="password" id="mqttPassword"
-                        class="mt-1 block w-full border border-gray-300 rounded-lg px-3 py-2">
+                        class="mt-1 block w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-emerald-500 focus:border-emerald-500">
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-700">Topic Prefix</label>
                     <input type="text" id="mqttTopic" value="waterheater"
-                        class="mt-1 block w-full border border-gray-300 rounded-lg px-3 py-2">
+                        class="mt-1 block w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-emerald-500 focus:border-emerald-500">
                 </div>
             </div>
             <div class="mt-6 flex gap-4">
-                <button id="saveMqttBtn" class="flex-1 bg-green-500 hover:bg-green-600 text-white py-2 rounded-lg">
+                <button id="saveMqttBtn" class="flex-1 btn-emerald py-2 rounded-lg font-semibold">
                     Save & Connect
                 </button>
-                <button id="closeModalBtn" class="flex-1 bg-gray-500 hover:bg-gray-600 text-white py-2 rounded-lg">
+                <button id="closeModalBtn" class="flex-1 bg-gray-500 hover:bg-gray-600 text-white py-2 rounded-lg font-semibold">
                     Cancel
                 </button>
             </div>
@@ -200,7 +220,11 @@
     </div>
 
     <script>
-        // MQTT Configuration
+        // --- CONSTANTS AND CONFIG ---
+        const CHART_STORAGE_KEY = 'waterHeaterChartData';
+        const MAX_DATA_POINTS = 50; // LRU limit
+
+        // --- MQTT Configuration (Unchanged) ---
         let mqttClient = null;
         let mqttConfig = {
             server: localStorage.getItem('mqttServer') || '',
@@ -210,27 +234,90 @@
             topicPrefix: localStorage.getItem('mqttTopic') || 'waterheater'
         };
 
-        // Chart Configuration
+        // --- Chart Configuration and Data ---
         let tempChart = null;
-        let temperatureData = [];
+        let chartRecords = []; // Stores {time: string, temp: number, target: number}
         let targetTemperature = null;
-        const maxDataPoints = 50;
 
-        // Initialize Chart
+        /**
+         * Loads chart data from local storage (LRU up to MAX_DATA_POINTS).
+         */
+        function loadChartData() {
+            try {
+                const storedData = localStorage.getItem(CHART_STORAGE_KEY);
+                if (storedData) {
+                    chartRecords = JSON.parse(storedData);
+                    // Enforce LRU limit on load
+                    if (chartRecords.length > MAX_DATA_POINTS) {
+                        chartRecords = chartRecords.slice(chartRecords.length - MAX_DATA_POINTS);
+                    }
+                }
+            } catch (e) {
+                console.error("Could not load chart data from local storage:", e);
+                chartRecords = [];
+            }
+        }
+
+        /**
+         * Saves current chart data to local storage (enforces LRU).
+         */
+        function saveChartData() {
+            // Enforce LRU limit before saving
+            if (chartRecords.length > MAX_DATA_POINTS) {
+                chartRecords = chartRecords.slice(chartRecords.length - MAX_DATA_POINTS);
+            }
+            try {
+                localStorage.setItem(CHART_STORAGE_KEY, JSON.stringify(chartRecords));
+            } catch (e) {
+                console.error("Could not save chart data to local storage:", e);
+            }
+        }
+
+        /**
+         * Initializes Chart.js instance with loaded data.
+         */
         function initializeChart() {
+            loadChartData(); // Load data before initializing
+
             const ctx = document.getElementById('tempChart').getContext('2d');
+            
+            // Prepare data from chartRecords
+            const labels = chartRecords.map(r => r.time);
+            const temperatures = chartRecords.map(r => r.temp);
+            // The target temperature is taken from the latest record's target
+            const initialTarget = chartRecords.length > 0 ? chartRecords[chartRecords.length - 1].target : null;
+
+            let datasets = [{
+                label: 'Temperature (°C)',
+                data: temperatures,
+                borderColor: 'var(--color-emerald-500)', // Emerald
+                backgroundColor: 'rgba(16, 185, 129, 0.1)', // Light Emerald
+                tension: 0.4,
+                fill: true
+            }];
+
+            if (initialTarget !== null && initialTarget > 0) {
+                targetTemperature = initialTarget;
+                datasets.push({
+                    label: 'Target Temperature',
+                    data: new Array(labels.length).fill(targetTemperature),
+                    borderColor: 'rgb(249, 115, 22)', // Orange/Red for contrast
+                    backgroundColor: 'rgba(249, 115, 22, 0.1)',
+                    borderWidth: 2,
+                    borderDash: [5, 5],
+                    fill: false,
+                    pointRadius: 0
+                });
+                document.getElementById('targetLabel').textContent = `Target: ${targetTemperature}°C`;
+                document.getElementById('targetLabel').classList.remove('hidden');
+            }
+
+
             tempChart = new Chart(ctx, {
                 type: 'line',
                 data: {
-                    labels: [],
-                    datasets: [{
-                        label: 'Temperature (°C)',
-                        data: temperatureData,
-                        borderColor: 'rgb(59, 130, 246)',
-                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
-                        tension: 0.4,
-                        fill: true
-                    }]
+                    labels: labels,
+                    datasets: datasets
                 },
                 options: {
                     responsive: true,
@@ -240,6 +327,12 @@
                             beginAtZero: false,
                             min: 0,
                             max: 100
+                        },
+                        x: {
+                            ticks: {
+                                maxRotation: 45,
+                                minRotation: 45
+                            }
                         }
                     },
                     animation: {
@@ -249,31 +342,43 @@
             });
         }
 
-        // Update Chart
+        /**
+         * Adds new data point to chart and handles LRU/storage.
+         */
         function updateChart(temp, target) {
             const now = new Date();
-            const timeLabel = now.getHours() + ':' + now.getMinutes() + ':' + now.getSeconds();
+            // Format time for labels
+            const timeLabel = now.getHours().toString().padStart(2, '0') + ':' + 
+                              now.getMinutes().toString().padStart(2, '0') + ':' + 
+                              now.getSeconds().toString().padStart(2, '0');
 
-            temperatureData.push(temp);
-            tempChart.data.labels.push(timeLabel);
+            // 1. Record the data
+            chartRecords.push({ time: timeLabel, temp: temp, target: target });
 
-            if (temperatureData.length > maxDataPoints) {
-                temperatureData.shift();
-                tempChart.data.labels.shift();
+            // 2. Enforce LRU: remove oldest record if limit is exceeded
+            if (chartRecords.length > MAX_DATA_POINTS) {
+                chartRecords.shift();
             }
+            
+            // 3. Update Chart.js data
+            const labels = chartRecords.map(r => r.time);
+            const temperatures = chartRecords.map(r => r.temp);
 
-            // Update target line dataset if it exists, or create it
+            tempChart.data.labels = labels;
+            tempChart.data.datasets[0].data = temperatures;
+            targetTemperature = target; // Update target
+
+            // Update target line dataset
+            let targetDataset = tempChart.data.datasets.find(ds => ds.label === 'Target Temperature');
+
             if (target && target > 0) {
-                // Create or update target line dataset
-                let targetDataset = tempChart.data.datasets.find(ds => ds.label === 'Target Temperature');
-
                 if (!targetDataset) {
                     // Create target line dataset
                     targetDataset = {
                         label: 'Target Temperature',
-                        data: new Array(temperatureData.length).fill(target),
-                        borderColor: 'rgb(239, 68, 68)',
-                        backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                        data: new Array(temperatures.length).fill(target),
+                        borderColor: 'rgb(249, 115, 22)', // Orange/Red
+                        backgroundColor: 'rgba(249, 115, 22, 0.1)',
                         borderWidth: 2,
                         borderDash: [5, 5],
                         fill: false,
@@ -282,7 +387,7 @@
                     tempChart.data.datasets.push(targetDataset);
                 } else {
                     // Update existing target line
-                    targetDataset.data = new Array(temperatureData.length).fill(target);
+                    targetDataset.data = new Array(temperatures.length).fill(target);
                 }
 
                 document.getElementById('targetLabel').textContent = `Target: ${target}°C`;
@@ -297,22 +402,27 @@
             }
 
             tempChart.update('none');
+            
+            // 4. Save to local storage
+            saveChartData();
         }
 
-        // Add Log Entry
+        // --- Log and Status Functions (Themed) ---
+
+        // Add Log Entry (Updated with theme colors)
         function addLog(message, type = 'info') {
             const logContainer = document.getElementById('logContainer');
             const logEntry = document.createElement('div');
             const timestamp = new Date().toLocaleTimeString();
             
             const typeColors = {
-                info: 'text-blue-600',
-                success: 'text-green-600',
-                error: 'text-red-600',
-                command: 'text-purple-600'
+                info: 'text-gray-600',
+                success: 'text-emerald',
+                error: 'text-red-500',
+                command: 'text-indigo-500' // Use indigo for command for differentiation
             };
             
-            logEntry.className = `text-sm ${typeColors[type]}`;
+            logEntry.className = `text-sm ${typeColors[type]} font-mono`; // Use mono for logs
             logEntry.textContent = `[${timestamp}] ${message}`;
             
             // Remove placeholder if exists
@@ -323,6 +433,49 @@
             logContainer.appendChild(logEntry);
             logContainer.scrollTop = logContainer.scrollHeight;
         }
+
+        // Update UI with Status (Updated with theme colors)
+        function updateUI(status) {
+            // Update status bars
+            document.getElementById('tempStatus').textContent = status.current_temp.toFixed(1) + ' °C';
+            
+            // Heating Status: Red when ON, Gray when OFF
+            document.getElementById('heatingStatus').textContent = status.heating ? 'ON' : 'OFF';
+            document.getElementById('heatingStatus').className = `text-3xl font-extrabold mt-1 ${status.heating ? 'text-red-500' : 'text-gray-500'}`;
+            
+            // Running Status: Emerald when RUNNING, Gray when STOPPED
+            document.getElementById('runningStatus').textContent = status.running ? 'RUNNING' : 'STOPPED';
+            document.getElementById('runningStatus').className = `text-3xl font-extrabold mt-1 ${status.running ? 'text-emerald' : 'text-gray-500'}`;
+            
+            // Alarm Status: Red when ALARM, Emerald when NORMAL
+            document.getElementById('alarmStatus').textContent = status.dry_burn_alarm ? 'ALARM' : 'NORMAL';
+            document.getElementById('alarmStatus').className = `text-3xl font-extrabold mt-1 ${status.dry_burn_alarm ? 'text-red-500' : 'text-emerald'}`;
+
+            // Update chart
+            updateChart(status.current_temp, status.target_temp);
+
+            // Update timer
+            if (status.timer_active && status.timer_remaining > 0) {
+                document.getElementById('timerStatus').classList.remove('hidden');
+                document.getElementById('timerRemaining').textContent = status.timer_remaining;
+            } else {
+                document.getElementById('timerStatus').classList.add('hidden');
+            }
+        }
+
+        // Update Connection Status (Updated with theme colors)
+        function updateStatus(status) {
+            const statusBar = document.getElementById('statusBar');
+            const statusColors = {
+                connected: 'border-emerald-500 border-2',
+                disconnected: 'border-red-500 border-2',
+                error: 'border-yellow-500 border-2'
+            };
+            // Remove old borders before applying new one
+            statusBar.className = `grid grid-cols-1 md:grid-cols-4 gap-4 mb-8 rounded-xl ${statusColors[status] || 'border-gray-200 border-2'}`;
+        }
+        
+        // --- Other Functions (Unchanged Logic) ---
 
         // MQTT Connection
         function connectMQTT() {
@@ -388,41 +541,8 @@
             addLog(`Sent: ${command}`, 'command');
         }
 
-        // Update UI with Status
-        function updateUI(status) {
-            // Update status bars
-            document.getElementById('tempStatus').textContent = status.current_temp.toFixed(1) + ' °C';
-            document.getElementById('heatingStatus').textContent = status.heating ? 'ON' : 'OFF';
-            document.getElementById('heatingStatus').className = `text-2xl font-bold ${status.heating ? 'text-red-600' : 'text-yellow-600'}`;
-            document.getElementById('runningStatus').textContent = status.running ? 'RUNNING' : 'STOPPED';
-            document.getElementById('runningStatus').className = `text-2xl font-bold ${status.running ? 'text-green-600' : 'text-red-600'}`;
-            document.getElementById('alarmStatus').textContent = status.dry_burn_alarm ? 'ALARM' : 'NORMAL';
-            document.getElementById('alarmStatus').className = `text-2xl font-bold ${status.dry_burn_alarm ? 'text-red-600' : 'text-green-600'}`;
 
-            // Update chart
-            updateChart(status.current_temp, status.target_temp);
-
-            // Update timer
-            if (status.timer_active && status.timer_remaining > 0) {
-                document.getElementById('timerStatus').classList.remove('hidden');
-                document.getElementById('timerRemaining').textContent = status.timer_remaining;
-            } else {
-                document.getElementById('timerStatus').classList.add('hidden');
-            }
-        }
-
-        // Update Connection Status
-        function updateStatus(status) {
-            const statusBar = document.getElementById('statusBar');
-            const statusColors = {
-                connected: 'border-green-500',
-                disconnected: 'border-red-500',
-                error: 'border-yellow-500'
-            };
-            statusBar.className = `grid grid-cols-1 md:grid-cols-4 gap-4 mb-8 border-2 rounded-lg ${statusColors[status] || 'border-gray-300'}`;
-        }
-
-        // Event Listeners
+        // --- Event Listeners ---
         document.getElementById('mqttSetupBtn').addEventListener('click', () => {
             document.getElementById('mqttModal').classList.remove('hidden');
             // Load saved values
@@ -489,7 +609,7 @@
             if (gain && loss) sendCommand(`rate ${gain} ${loss}`);
         });
 
-        // Initialize
+        // --- Initialization ---
         initializeChart();
         if (mqttConfig.server) {
             connectMQTT();
