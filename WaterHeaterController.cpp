@@ -20,7 +20,7 @@ WaterHeaterController::WaterHeaterController() {
     hysteresis_band = 2.0;
     
     dry_burning_detected = false;
-    dry_burn_temp_threshold = 85.0;
+    dry_burn_temp_threshold = 110.0;
     dry_burn_rapid_rise_threshold = 5.0;
     last_temp = 20.0;
     last_temp_time = millis();
@@ -265,27 +265,23 @@ void WaterHeaterController::setHighTempLimit(float temp) {
     }
     
     // Apply min/max limits
-    if (temp >= ambient_temp + 10 && temp <= 90) {
-        float old_temp = high_temp_limit;
-        high_temp_limit = temp;
-        Serial.printf("High temperature limit changed: %.1f°C → %.1f°C\n", old_temp, temp);
-        
-        // Safety check - apply limit immediately
-        if (current_temp > high_temp_limit) {
-            current_temp = high_temp_limit;
-        }
-        if (current_temp >= temp && heating) {
-            heating = false;
-            Serial.println("Stopping heating - current temperature exceeds new safety limit");
-        }
-        
-        // Adjust target temp if needed to respect new limit
-        if (target_temp >= high_temp_limit) {
-            target_temp = high_temp_limit - 1;
-            Serial.printf("Adjusted target temperature to %.1f°C to respect new high limit\n", target_temp);
-        }
-    } else {
-        Serial.printf("Error: Temperature %.1f°C is outside safe range (%.1f-90°C)\n", temp, ambient_temp + 10);
+    float old_temp = high_temp_limit;
+    high_temp_limit = temp;
+    Serial.printf("High temperature limit changed: %.1f°C → %.1f°C\n", old_temp, temp);
+    
+    // Safety check - apply limit immediately
+    if (current_temp > high_temp_limit) {
+        current_temp = high_temp_limit;
+    }
+    if (current_temp >= temp && heating) {
+        heating = false;
+        Serial.println("Stopping heating - current temperature exceeds new safety limit");
+    }
+    
+    // Adjust target temp if needed to respect new limit
+    if (target_temp >= high_temp_limit) {
+        target_temp = high_temp_limit - 1;
+        Serial.printf("Adjusted target temperature to %.1f°C to respect new high limit\n", target_temp);
     }
 }
 
