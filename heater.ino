@@ -241,18 +241,8 @@ void processCommand(String command) {
         heater.setTargetTemperature(temp);
     } else if (command.startsWith("timer ")) {
         int firstSpace = command.indexOf(' ');
-        int secondSpace = command.indexOf(' ', firstSpace + 1);
-        
-        if (firstSpace != -1) {
-            String minutesStr = command.substring(firstSpace + 1);
-            if (secondSpace != -1) {
-                minutesStr = command.substring(firstSpace + 1, secondSpace);
-                String targetStr = command.substring(secondSpace + 1);
-                heater.setTimer(minutesStr.toInt(), targetStr.toFloat());
-            } else {
-                heater.setTimer(minutesStr.toInt());
-            }
-        }
+        String minutesStr = command.substring(firstSpace + 1);
+        heater.setTimer(minutesStr.toInt());
     } else if (command.startsWith("hysteresis ")) {
         float band = command.substring(11).toFloat();
         heater.setHysteresis(band);

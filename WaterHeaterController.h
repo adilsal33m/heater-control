@@ -1,4 +1,3 @@
-// WaterHeaterController.h
 #ifndef WATER_HEATER_CONTROLLER_H
 #define WATER_HEATER_CONTROLLER_H
 
@@ -28,8 +27,8 @@ public:
     
     void setTargetTemperature(float temp);
     void setHighTempLimit(float temp);
-    void setAmbientTemperature(float temp);  // New method
-    void setTimer(unsigned long minutes, float target_temp = -1);
+    void setAmbientTemperature(float temp);
+    void setTimer(unsigned long minutes);
     void setHysteresis(float band);
     void setHeatingRates(float gain_rate = -1, float loss_rate = -1);
     
@@ -53,6 +52,7 @@ private:
     // Heating parameters
     float heat_loss_rate;
     float heat_gain_rate;
+    float original_heat_gain_rate; // Store original rate for dry burn simulation
     
     // Timer settings
     unsigned long timer_duration;

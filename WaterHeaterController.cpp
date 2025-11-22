@@ -9,6 +9,7 @@ WaterHeaterController::WaterHeaterController() {
     
     heat_loss_rate = 0.5;
     heat_gain_rate = 2.0;
+    original_heat_gain_rate = heat_gain_rate; // Store original rate
     
     timer_duration = 0;
     timer_start_time = 0;
@@ -43,7 +44,12 @@ void WaterHeaterController::start() {
     }
     
     running = true;
-    heating = true;  // Start heating immediately when system starts
+    
+    // Only start heating if we're below target temperature
+    if (current_temp < target_temp - hysteresis_band / 2) {
+        heating = true;
+    }
+    
     last_control_time = millis();
     last_display_time = millis();
     
@@ -93,6 +99,7 @@ void WaterHeaterController::controlLoop() {
     unsigned long time_diff = current_time - last_temp_time;
     
     if (time_diff >= 1000) {
+        // Calculate temperature rise rate in °C per second
         float temp_rise_rate = (current_temp - last_temp) / (time_diff / 1000.0);
         last_temp = current_temp;
         last_temp_time = current_time;
@@ -117,7 +124,7 @@ void WaterHeaterController::controlLoop() {
         }
     }
     
-    // SCENARIO 1: With Timer
+    // SCENARIO 1: With Timer - temperature and timer are independent
     if (timer_active || timer_waiting_for_target) {
         // Check if we're waiting to reach target temperature to start timer
         if (timer_waiting_for_target && !timer_active) {
@@ -139,65 +146,36 @@ void WaterHeaterController::controlLoop() {
             Serial.println("⏰ Timer completed! Heater system shut down.");
             return;
         }
-        
-        // Temperature control for timer mode
-        if (heating && running) {
-            current_temp += heat_gain_rate;
-            // Apply high temperature limit
-            if (current_temp > high_temp_limit) {
-                current_temp = high_temp_limit;
-            }
-            // Stop heating when we reach upper hysteresis limit
-            if (current_temp >= target_temp + hysteresis_band / 2) {
-                heating = false;
-                Serial.printf("Reached upper limit: %.1f°C, stopping heating\n", current_temp);
-            }
-        } else {
-            // Cool down naturally when not heating
-            if (current_temp > ambient_temp) {
-                current_temp -= heat_loss_rate;
-                // Apply ambient temperature limit
-                if (current_temp < ambient_temp) {
-                    current_temp = ambient_temp;
-                }
-            }
-            
-            // Start heating when we drop to lower hysteresis limit (only if running)
-            if (running && current_temp <= target_temp - hysteresis_band / 2) {
-                heating = true;
-                Serial.printf("Reached lower limit: %.1f°C, starting heating\n", current_temp);
+    }
+    
+    // COMMON TEMPERATURE CONTROL LOGIC (applies to both timer and non-timer modes)
+    if (heating && running) {
+        current_temp += heat_gain_rate;
+        // Apply high temperature limit
+        if (current_temp > high_temp_limit) {
+            current_temp = high_temp_limit;
+            heating = false;
+            Serial.printf("SAFETY: High temperature limit reached: %.1f°C\n", current_temp);
+        }
+        // Stop heating when we reach upper hysteresis limit
+        else if (current_temp >= target_temp + hysteresis_band / 2) {
+            heating = false;
+            Serial.printf("Reached upper limit: %.1f°C, stopping heating\n", current_temp);
+        }
+    } else {
+        // Cool down naturally when not heating
+        if (current_temp > ambient_temp) {
+            current_temp -= heat_loss_rate;
+            // Apply ambient temperature limit
+            if (current_temp < ambient_temp) {
+                current_temp = ambient_temp;
             }
         }
-    }
-    // SCENARIO 2: Without Timer - Maintain target temperature indefinitely
-    else {
-        // Always maintain target temperature with hysteresis (only if running)
-        if (heating && running) {
-            current_temp += heat_gain_rate;
-            // Apply high temperature limit
-            if (current_temp > high_temp_limit) {
-                current_temp = high_temp_limit;
-            }
-            // Stop heating when we reach upper hysteresis limit
-            if (current_temp >= target_temp + hysteresis_band / 2) {
-                heating = false;
-                Serial.printf("Reached upper limit: %.1f°C, stopping heating\n", current_temp);
-            }
-        } else {
-            // Cool down naturally when not heating
-            if (current_temp > ambient_temp) {
-                current_temp -= heat_loss_rate;
-                // Apply ambient temperature limit
-                if (current_temp < ambient_temp) {
-                    current_temp = ambient_temp;
-                }
-            }
-            
-            // Start heating when we drop to lower hysteresis limit (only if running)
-            if (running && current_temp <= target_temp - hysteresis_band / 2) {
-                heating = true;
-                Serial.printf("Reached lower limit: %.1f°C, starting heating\n", current_temp);
-            }
+        
+        // Start heating when we drop to lower hysteresis limit (only if running)
+        if (running && current_temp <= target_temp - hysteresis_band / 2) {
+            heating = true;
+            Serial.printf("Reached lower limit: %.1f°C, starting heating\n", current_temp);
         }
     }
 }
@@ -239,9 +217,12 @@ void WaterHeaterController::triggerDryBurnAlarm() {
 void WaterHeaterController::simulateDryBurn() {
     if (running && heating) {
         Serial.println("Simulating dry burning condition...");
-        // Rapid temperature rise to trigger dry burn detection
-        heat_gain_rate = 10.0;
-        current_temp = 80.0;
+        // Store original heating rate and set a very high rate
+        original_heat_gain_rate = heat_gain_rate;
+        heat_gain_rate = 20.0; // Very rapid heating to trigger detection
+        // Set a high starting temperature to ensure quick trigger
+        current_temp = dry_burn_temp_threshold - 10.0;
+        Serial.println("Dry burn simulation activated - alarm should trigger soon");
     } else {
         Serial.println("Heater must be running and heating to simulate dry burn");
     }
@@ -256,7 +237,7 @@ void WaterHeaterController::resetAlarm() {
         
         // Reset to safe state
         dry_burning_detected = false;
-        heat_gain_rate = 2.0;
+        heat_gain_rate = original_heat_gain_rate; // Restore original heating rate
         // Ensure temperature doesn't go below ambient
         current_temp = (ambient_temp > current_temp - 30.0f) ? ambient_temp : current_temp - 30.0f;
         
@@ -345,14 +326,9 @@ void WaterHeaterController::setTargetTemperature(float temp) {
     }
 }
 
-void WaterHeaterController::setTimer(unsigned long minutes, float timer_target_temp) {
+void WaterHeaterController::setTimer(unsigned long minutes) {
     if (dry_burning_detected) {
         Serial.println("ALARM: Cannot set timer - dry burning detected! Reset alarm first.");
-        return;
-    }
-    
-    if (!running) {
-        Serial.println("Heater is not running. Start the heater first.");
         return;
     }
     
@@ -364,38 +340,13 @@ void WaterHeaterController::setTimer(unsigned long minutes, float timer_target_t
         return;
     }
 
-    // Use provided target temp or existing one - FIXED: Always consider provided temperature
-    float new_target_temp = (timer_target_temp != -1) ? timer_target_temp : target_temp;
-    
-    // Apply min/max limits to the target temperature
-    if (new_target_temp < ambient_temp || new_target_temp >= high_temp_limit) {
-        Serial.printf("Error: Target temperature %.1f°C must be between %.1f°C and %.1f°C\n", 
-                     new_target_temp, ambient_temp, high_temp_limit - 1);
-        return;
-    }
-    
-    // Set the target temperature
-    target_temp = new_target_temp;
-    
-    scheduled_timer_duration = minutes * 60 * 1000;
     timer_duration = minutes * 60 * 1000;
+    timer_active = false;
+    timer_waiting_for_target = true;
     
-    // Check if we're already at or above target temperature
-    if (current_temp >= target_temp) {
-        timer_active = true;
-        timer_waiting_for_target = false;
-        timer_start_time = millis();
-        Serial.printf("🎯 Timer started immediately for %lu minutes at %.1f°C!\n", 
-                     minutes, target_temp);
-        Serial.printf("Current temperature: %.1f°C\n", current_temp);
-    } else {
-        timer_active = false;
-        timer_waiting_for_target = true;
-        timer_start_time = 0;
-        heating = true;  // Ensure heating is on to reach target
-        Serial.printf("⏳ Heating to reach %.1f°C...\n", target_temp);
-        Serial.printf("Timer will start automatically when target is reached and run for %lu minutes.\n", minutes);
-    }
+    Serial.printf("⏰ Timer set for %lu minutes at current target temperature: %.1f°C\n", 
+                 minutes, target_temp);
+    Serial.printf("Heater will shut down automatically after %lu minutes\n", minutes);
 }
 
 void WaterHeaterController::setHysteresis(float band) {
@@ -415,6 +366,7 @@ void WaterHeaterController::setHeatingRates(float gain_rate, float loss_rate) {
     
     if (gain_rate != -1 && gain_rate > 0) {
         heat_gain_rate = gain_rate;
+        original_heat_gain_rate = gain_rate; // Update original rate too
         Serial.printf("Heating rate changed to: %.1f°C/sec\n", gain_rate);
     }
     

@@ -475,11 +475,7 @@
 
         document.getElementById('setTimerBtn').addEventListener('click', () => {
             const minutes = document.getElementById('timerMinutes').value;
-            const target = document.getElementById('targetTempInput').value;
-            if (minutes) {
-                const command = target ? `timer ${minutes} ${target}` : `timer ${minutes}`;
-                sendCommand(command);
-            }
+            if (minutes) sendCommand(`timer ${minutes}`);
         });
 
         document.getElementById('setHysteresisBtn').addEventListener('click', () => {
